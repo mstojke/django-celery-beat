@@ -10,7 +10,7 @@ permissions: {}
 
 jobs:
   build:
-    runs-on: blacksmith-4vcpu-ubuntu-2204
+    runs-on: ${{ github.repository_owner == 'celery' && 'blacksmith-4vcpu-ubuntu-2204' || 'ubuntu-22.04' }}
     strategy:
       fail-fast: false
       matrix: # https://docs.djangoproject.com/en/stable/faq/install/#what-python-version-can-i-use-with-django
@@ -80,6 +80,7 @@ jobs:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
       with:
-        fail_ci_if_error: true # optional (default = false)
+        # Forks have no CODECOV_TOKEN; only fail the job on the upstream repository.
+        fail_ci_if_error: ${{ github.repository_owner == 'celery' }}
         token: ${{ secrets.CODECOV_TOKEN }}
         verbose: true # optional (default = false)

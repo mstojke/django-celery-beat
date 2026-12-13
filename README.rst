@@ -148,7 +148,7 @@ required:
 .. code-block:: Python
 
         >>> import json
-        >>> from datetime import datetime, timedelta
+        >>> from datetime import datetime, timedelta, timezone
 
         >>> PeriodicTask.objects.create(
         ...     interval=schedule,                  # we created this above.
@@ -158,7 +158,7 @@ required:
         ...     kwargs=json.dumps({
         ...        'be_careful': True,
         ...     }),
-        ...     expires=datetime.utcnow() + timedelta(seconds=30)
+        ...     expires=datetime.now(timezone.utc) + timedelta(seconds=30)
         ... )
 
 

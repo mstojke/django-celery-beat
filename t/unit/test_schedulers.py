@@ -336,7 +336,7 @@ class test_ModelEntry(SchedulerCase):
         assert self.app.timezone.key == 'Europe/Berlin'
 
         # simulate last_run_at from DB - not TZ aware but localtime
-        right_now = datetime.utcnow()
+        right_now = datetime.now(dt_timezone.utc).replace(tzinfo=None)
 
         m = self.create_model_crontab(
             crontab(minute='*/10'),
@@ -367,7 +367,7 @@ class test_ModelEntry(SchedulerCase):
             time.tzset()
         assert self.app.timezone.key == 'Europe/Berlin'
         # simulate last_run_at from DB - not TZ aware but localtime
-        right_now = datetime.utcnow()
+        right_now = datetime.now(dt_timezone.utc).replace(tzinfo=None)
         # make sure to use fixed date time
         monkeypatch.setattr(self.Entry, '_default_now', lambda o: right_now)
         m = self.create_model_crontab(
@@ -401,7 +401,7 @@ class test_ModelEntry(SchedulerCase):
             time.tzset()
         assert self.app.timezone.key == 'Europe/Berlin'
         # simulate last_run_at from DB - not TZ aware but localtime
-        right_now = datetime.utcnow()
+        right_now = datetime.now(dt_timezone.utc).replace(tzinfo=None)
         # make sure to use fixed date time
         monkeypatch.setattr(self.Entry, '_default_now', lambda o: right_now)
         m = self.create_model_crontab(
@@ -454,7 +454,7 @@ class test_ModelEntry(SchedulerCase):
 
         # simulate last_run_at all none, doing the same thing that
         # _default_now() would do
-        right_now = datetime.utcnow()
+        right_now = datetime.now(dt_timezone.utc).replace(tzinfo=None)
 
         m = self.create_model_crontab(
             crontab(minute='*/10'),
@@ -479,6 +479,11 @@ class test_ModelEntry(SchedulerCase):
     @pytest.mark.usefixtures('depends_on_current_app')
     @timezone.override('Europe/Berlin')
     @pytest.mark.celery(timezone='Europe/Berlin')
+    @pytest.mark.skipif(
+        not hasattr(time, "tzset"),
+        reason="needs time.tzset() to make the process local time match "
+               "TIME_ZONE, as Django does under USE_TZ=False (not on Windows)",
+    )
     def test_entry_is_due_after_edit_uses_date_changed_no_use_tz(self):
         # Editing a task clears last_run_at (see PeriodicTask.save), so on
         # reload the entry falls back to model.date_changed. Under USE_TZ=False
@@ -737,7 +742,7 @@ class test_DatabaseScheduler(SchedulerCase):
         self.m5.save()
 
         # near future time (should be in schedule)
-        now = datetime.now()
+        now = datetime.now(dt_timezone.utc)
         two_minutes_later = now + timedelta(minutes=2)
         dt_aware = make_aware(
             datetime(
@@ -1257,7 +1262,7 @@ class test_DatabaseScheduler(SchedulerCase):
         m2 = self.create_model_interval(
             schedule(timedelta(days=1)),
             start_time=make_aware(
-                datetime.now() + timedelta(seconds=2)))
+                datetime.now(dt_timezone.utc) + timedelta(seconds=2)))
         m2.save()
         s.tick()
         assert s._heap[0][2].name == m2.name
@@ -1384,10 +1389,11 @@ class test_DatabaseScheduler(SchedulerCase):
             s.tick()
             assert s._heap[0][2].name != m2.name
             is_due, _ = e2.is_due()
+            iterations += 1
 
     @pytest.mark.django_db
     def test_crontab_exclusion_logic_basic(self):
-        current_hour = datetime.now().hour
+        current_hour = timezone.localtime(timezone.now()).hour
         cron_current_hour = CrontabSchedule.objects.create(
             hour=str(current_hour)
         )
@@ -1740,7 +1746,7 @@ class test_models(SchedulerCase):
         )
 
     def test_PeriodicTask_unicode_clocked(self):
-        time = make_aware(datetime.now())
+        time = make_aware(datetime.now(dt_timezone.utc))
         p = self.create_model_clocked(
             clocked(time), name='clocked_event'
         )
@@ -1845,9 +1851,9 @@ class test_models(SchedulerCase):
         assert (nextcheck > 0) and (isdue is False) or \
                (nextcheck == s.max_interval) and (isdue is True)
 
-        due_datetime = make_aware(datetime.now())
+        due_datetime = make_aware(datetime.now(dt_timezone.utc))
         s = ClockedSchedule(clocked_time=due_datetime)
-        dt2_lastrun = make_aware(datetime.now())
+        dt2_lastrun = make_aware(datetime.now(dt_timezone.utc))
 
         assert s.schedule is not None
         isdue2, nextcheck2 = s.schedule.is_due(dt2_lastrun)
