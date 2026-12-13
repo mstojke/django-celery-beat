@@ -185,7 +185,7 @@ class ModelEntry(ScheduleEntry):
         else:
             # this ends up getting passed to maybe_make_aware, which expects
             # all naive datetime objects to be in utc time.
-            now = datetime.utcnow()
+            now = datetime.now(datetime_timezone.utc).replace(tzinfo=None)
         return now
 
     def __next__(self):
